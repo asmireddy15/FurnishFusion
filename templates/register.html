@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Register — FurnishFusion{% endblock %}
+
+{% block content %}
+<div class="card" style="max-width:460px;margin:24px auto;">
+  <h2 style="margin-top:0;">Create Your Account</h2>
+  <p style="color:var(--muted);font-size:0.92rem;">Use a verified Amazon SES email address if you want to test live order confirmation emails in SES sandbox mode.</p>
+  <form method="POST" action="{{ url_for('register') }}" style="display:flex;flex-direction:column;gap:14px;">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div>
+      <label for="full_name">Full Name</label>
+      <input id="full_name" name="full_name" type="text" required minlength="2" placeholder="Alex Rivera">
+    </div>
+    <div>
+      <label for="email">Email Address</label>
+      <input id="email" name="email" type="email" required placeholder="alex@example.com">
+    </div>
+    <div>
+      <label for="password">Password (min 6 characters)</label>
+      <input id="password" name="password" type="password" required minlength="6" placeholder="Create a password">
+    </div>
+    <button type="submit" class="btn btn-primary">Create Account</button>
+  </form>
+  <p style="margin-top:16px;font-size:0.9rem;color:var(--muted);">
+    Already registered? <a href="{{ url_for('login') }}">Sign in here</a>
+  </p>
+</div>
+{% endblock %}

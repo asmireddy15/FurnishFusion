@@ -1,0 +1,169 @@
+{% extends "base.html" %}
+{% block title %}FurnishFusion — Furniture Catalog{% endblock %}
+
+{% block extra_css %}
+<style>
+  .hero {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    flex-wrap: wrap;
+    margin-bottom: 20px;
+  }
+  .hero h1 { margin: 0 0 4px 0; font-size: 1.7rem; }
+  .hero p { margin: 0; color: var(--muted); }
+  .filter-bar {
+    display: grid;
+    grid-template-columns: 2fr 1fr 1fr auto;
+    gap: 12px;
+    align-items: end;
+    margin-bottom: 22px;
+  }
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 18px;
+  }
+  .product-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+  .product-img {
+    width: 100%;
+    height: 190px;
+    object-fit: cover;
+    background: #efe9e0;
+    display: block;
+  }
+  .img-fallback {
+    width: 100%;
+    height: 190px;
+    background: #efe9e0;
+    color: var(--muted);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.9rem;
+  }
+  .product-body {
+    padding: 15px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    flex: 1;
+  }
+  .product-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+  .price { font-size: 1.15rem; font-weight: 700; color: var(--primary); }
+  .desc { color: var(--muted); font-size: 0.9rem; margin: 0; flex: 1; }
+  .add-form {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    margin-top: 8px;
+  }
+  .add-form input[type="number"] { width: 72px; }
+  @media (max-width: 760px) {
+    .filter-bar { grid-template-columns: 1fr; }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="hero">
+  <div>
+    <h1>Curated Furniture Collection</h1>
+    <p>Browse our collection stored in Amazon DynamoDB with media served securely from Amazon S3.</p>
+  </div>
+  <a href="{{ url_for('api_list_products') }}" class="btn btn-secondary btn-sm" target="_blank">View JSON API</a>
+</div>
+
+{% if not s3_configured %}
+  <div class="flash flash-warning" style="margin-bottom:16px;">
+    <strong>Notice:</strong> <code>S3_BUCKET_NAME</code> is not set. Product images will display fallback placeholders until configured.
+  </div>
+{% endif %}
+
+{% if aws_error %}
+  <div class="flash flash-danger" style="margin-bottom:16px;">{{ aws_error }}</div>
+{% endif %}
+
+<form method="GET" action="{{ url_for('index') }}" class="card filter-bar">
+  <div>
+    <label for="q">Search furniture</label>
+    <input id="q" name="q" type="text" placeholder="e.g., sofa, walnut, lamp..." value="{{ search_query }}">
+  </div>
+  <div>
+    <label for="category">Category</label>
+    <select id="category" name="category">
+      <option value="All" {% if selected_category == 'All' %}selected{% endif %}>All Categories</option>
+      {% for cat in categories %}
+        <option value="{{ cat }}" {% if selected_category == cat %}selected{% endif %}>{{ cat }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div>
+    <label for="max_price">Max Price ($)</label>
+    <input id="max_price" name="max_price" type="number" step="1" min="1" placeholder="e.g., 700" value="{{ max_price }}">
+  </div>
+  <div style="display:flex;gap:8px;">
+    <button type="submit" class="btn btn-primary">Filter</button>
+    <a href="{{ url_for('index') }}" class="btn btn-secondary">Reset</a>
+  </div>
+</form>
+
+{% if products %}
+  <div class="grid">
+    {% for p in products %}
+      <div class="product-card">
+        {% if p.image_url %}
+          <img src="{{ p.image_url }}" alt="{{ p.name }}" class="product-img">
+        {% else %}
+          <div class="img-fallback">{{ p.category }} · Image Unavailable</div>
+        {% endif %}
+        <div class="product-body">
+          <div class="product-top">
+            <span class="badge">{{ p.category }}</span>
+            {% if p.stock > 5 %}
+              <span class="badge" style="background:#ecfdf3;color:#065f46;">In Stock ({{ p.stock }})</span>
+            {% elif p.stock > 0 %}
+              <span class="badge" style="background:#fef6e7;color:#854d0e;">Low Stock ({{ p.stock }})</span>
+            {% else %}
+              <span class="badge" style="background:#fef3f2;color:#b42318;">Out of Stock</span>
+            {% endif %}
+          </div>
+          <h3 style="margin:2px 0;">{{ p.name }}</h3>
+          <div class="price">${{ "%.2f"|format(p.price) }}</div>
+          <p class="desc">{{ p.description }}</p>
+
+          {% if p.stock > 0 %}
+            <form method="POST" action="{{ url_for('add_to_cart') }}" class="add-form">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <input type="hidden" name="product_id" value="{{ p.product_id }}">
+              <input type="number" name="quantity" value="1" min="1" max="{{ p.stock }}" aria-label="Quantity">
+              <button type="submit" class="btn btn-primary" style="flex:1;">Add to Cart</button>
+            </form>
+          {% else %}
+            <button class="btn btn-secondary" disabled style="margin-top:8px;opacity:0.65;">Sold Out</button>
+          {% endif %}
+        </div>
+      </div>
+    {% endfor %}
+  </div>
+{% else %}
+  <div class="card" style="text-align:center;padding:36px;">
+    <h3>No furniture items matched your filter.</h3>
+    <p style="color:var(--muted);">If this is a fresh deployment, run <code>python app.py init</code> or sign in as an admin to seed sample products.</p>
+    <a href="{{ url_for('index') }}" class="btn btn-secondary">Show All Products</a>
+  </div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% block title %}Shopping Cart &amp; Checkout — FurnishFusion{% endblock %}
+
+{% block content %}
+<h1 style="margin-top:0;">Your Shopping Cart</h1>
+
+{% if cart_items %}
+  <div class="card" style="margin-bottom:20px;overflow-x:auto;">
+    <table>
+      <thead>
+        <tr>
+          <th>Product</th>
+          <th>Unit Price</th>
+          <th>Quantity</th>
+          <th>Subtotal</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for entry in cart_items %}
+          <tr>
+            <td>
+              <strong>{{ entry.product.name }}</strong><br>
+              <small style="color:var(--muted);">{{ entry.product.category }} · {{ entry.product.stock }} available</small>
+            </td>
+            <td>${{ "%.2f"|format(entry.product.price) }}</td>
+            <td>
+              <form method="POST" action="{{ url_for('update_cart') }}" style="display:flex;gap:6px;align-items:center;">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="product_id" value="{{ entry.product.product_id }}">
+                <input type="hidden" name="action" value="update">
+                <input type="number" name="quantity" value="{{ entry.quantity }}" min="1" max="{{ entry.product.stock }}" style="width:72px;">
+                <button type="submit" class="btn btn-secondary btn-sm">Update</button>
+              </form>
+            </td>
+            <td><strong>${{ "%.2f"|format(entry.subtotal) }}</strong></td>
+            <td>
+              <form method="POST" action="{{ url_for('update_cart') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="product_id" value="{{ entry.product.product_id }}">
+                <input type="hidden" name="action" value="remove">
+                <button type="submit" class="btn btn-danger btn-sm">Remove</button>
+              </form>
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    <div style="text-align:right;margin-top:16px;font-size:1.2rem;">
+      Total: <strong>${{ "%.2f"|format(total) }}</strong>
+    </div>
+  </div>
+
+  <div class="card" style="max-width:560px;">
+    <h3 style="margin-top:0;">Complete Checkout</h3>
+    {% if current_user.email %}
+      <p style="color:var(--muted);font-size:0.92rem;">
+        Confirmation email will be sent via <strong>AWS Lambda + Amazon SES</strong> to <strong>{{ current_user.email }}</strong>.
+      </p>
+      <form method="POST" action="{{ url_for('checkout') }}" style="display:flex;flex-direction:column;gap:12px;">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div>
+          <label for="shipping_address">Shipping Address (use synthetic lab address)</label>
+          <textarea id="shipping_address" name="shipping_address" rows="3" required minlength="8" placeholder="123 Cloud Lab Way, Seattle, WA 98101"></textarea>
+        </div>
+        <button type="submit" class="btn btn-primary">Confirm &amp; Place Order (${{ "%.2f"|format(total) }})</button>
+      </form>
+    {% else %}
+      <p>Please <a href="{{ url_for('login', next=url_for('view_cart')) }}">sign in</a> or <a href="{{ url_for('register') }}">register</a> to place your order.</p>
+    {% endif %}
+  </div>
+{% else %}
+  <div class="card" style="text-align:center;padding:36px;">
+    <h3>Your cart is empty.</h3>
+    <p style="color:var(--muted);">Browse our catalog to add furniture items.</p>
+    <a href="{{ url_for('index') }}" class="btn btn-primary">Browse Catalog</a>
+  </div>
+{% endif %}
+{% endblock %}

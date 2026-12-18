@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Login — FurnishFusion{% endblock %}
+
+{% block content %}
+<div class="card" style="max-width:440px;margin:24px auto;">
+  <h2 style="margin-top:0;">Sign In to FurnishFusion</h2>
+  <p style="color:var(--muted);font-size:0.92rem;">Sign in to complete checkout and receive automated order confirmations.</p>
+  <form method="POST" action="{{ url_for('login', next=request.args.get('next', '')) }}" style="display:flex;flex-direction:column;gap:14px;">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div>
+      <label for="email">Email Address</label>
+      <input id="email" name="email" type="email" required placeholder="student@example.com">
+    </div>
+    <div>
+      <label for="password">Password</label>
+      <input id="password" name="password" type="password" required placeholder="Enter password">
+    </div>
+    <button type="submit" class="btn btn-primary">Sign In</button>
+  </form>
+  <p style="margin-top:16px;font-size:0.9rem;color:var(--muted);">
+    New to FurnishFusion? <a href="{{ url_for('register') }}">Create an account</a>
+  </p>
+</div>
+{% endblock %}
